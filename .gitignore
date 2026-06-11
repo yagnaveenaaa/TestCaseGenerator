@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.env
+.venv/
+venv/
+node_modules/
+dist/
+data/knowledge/
+data/requirements/*
+!data/requirements/.gitkeep
+data/generated_tests/*
+!data/generated_tests/.gitkeep
+*.xlsx
+*.json
+!package.json
