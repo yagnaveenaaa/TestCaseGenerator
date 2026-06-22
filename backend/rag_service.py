@@ -22,10 +22,10 @@ class RAGService:
     def _save_index(self) -> None:
         with open(self._index_path, "w", encoding="utf-8") as f:
             json.dump(self._documents, f, indent=2)
-
+    #tokenize the text
     def _tokenize(self, text: str) -> set[str]:
         return set(re.findall(r"[a-z0-9]+", text.lower()))
-
+    #add the document to the index
     def add_document(self, text: str, source: str, metadata: Optional[dict] = None) -> str:
         doc_id = f"doc_{len(self._documents) + 1}"
         entry = {
@@ -38,7 +38,7 @@ class RAGService:
         self._documents.append(entry)
         self._save_index()
         return doc_id
-
+    #retrieve the documents from the index
     def retrieve(self, query: str, top_k: int = 3) -> List[dict]:
         query_tokens = self._tokenize(query)
         if not query_tokens:
@@ -53,7 +53,7 @@ class RAGService:
 
         scored.sort(key=lambda x: x[0], reverse=True)
         return [doc for _, doc in scored[:top_k]]
-
+    #get the context for the query
     def get_context_for_query(self, query: str, top_k: int = 3) -> str:
         docs = self.retrieve(query, top_k=top_k)
         if not docs:

@@ -163,9 +163,11 @@ class TestGenerator:
         self.model = model
         self.api_key = os.getenv("OPENAI_API_KEY")
         self.client = OpenAI(api_key=self.api_key) if self.api_key else None
-
+#analyze the requirement
     def analyze_requirement(self, requirement_text: str) -> dict[str, Any]:
+        #if the client is not configured, then use the fallback test cases
         if not self.client:
+            #infer the feature name
             feature = _infer_feature_name(requirement_text)
             return {
                 "feature": feature.lower(),
@@ -174,8 +176,9 @@ class TestGenerator:
                 "business_rules": [],
                 "success_criteria": [requirement_text[:200]],
             }
-
+        #build the analysis prompt              
         prompt = build_analysis_prompt(requirement_text)
+        #create the response using the client
         response = self.client.chat.completions.create(
             model=self.model,
             messages=[
@@ -184,11 +187,18 @@ class TestGenerator:
             ],
             temperature=0.2,
         )
+        #get the content from the response
+        #remove the json tags from the content
         content = response.choices[0].message.content or "{}"
+        #remove the json tags from the content
         content = re.sub(r"^```(?:json)?\s*", "", content.strip())
+        #remove the json tags from the content
         content = re.sub(r"\s*```$", "", content)
+        #load the content as a json object
         return json.loads(content)
 
+    #generate the test cases
+    #generate the test cases
     def generate(
         self,
         requirement_text: str,
@@ -196,19 +206,20 @@ class TestGenerator:
         categories: Optional[List[str]] = None,
         rag_context: Optional[str] = None,
     ) -> List[dict[str, Any]]:
+        #set the categories
         categories = categories or ["positive", "negative", "boundary", "security"]
         feature = feature_name or _infer_feature_name(requirement_text)
-
+        #if the client is not configured, then use the fallback test cases
         if not self.client:
             return _fallback_test_cases(feature, requirement_text)
-
+        #build the generation prompt
         prompt = build_generation_prompt(
             requirement_text=requirement_text,
             feature_name=feature,
             categories=categories,
             rag_context=rag_context,
         )
-
+        #create the response using the client
         response = self.client.chat.completions.create(
             model=self.model,
             messages=[
@@ -217,13 +228,42 @@ class TestGenerator:
             ],
             temperature=0.4,
         )
+        #get the content from the response
+        #remove the json tags from the content
         content = response.choices[0].message.content or "[]"
+        #remove the json tags from the content
+        content = re.sub(r"^```(?:json)?\s*", "", content.strip())
+        #remove the json tags from the content
+        content = re.sub(r"\s*```$", "", content)
+        #load the content as a json object
+        #parse the content as a json array
         test_cases = _parse_json_array(content)
-
+        #for each test case, set the id                                 
         for i, tc in enumerate(test_cases):
+            #if the id is not set, then set the id
             if not tc.get("id"):
+                #get the category
                 cat = tc.get("category", "positive")
                 suffix = FEATURE_PREFIX.get(cat, "TC")
                 tc["id"] = f"{feature.upper()}_{suffix}_{i + 1:03d}"
-
+        #return the test cases          
         return test_cases
+#export the test cases to an excel file
+def export_test_cases_to_excel(test_cases: List[dict[str, Any]], excel_path: Path):
+    #create a new workbook
+    workbook = Workbook()
+    #get the active sheet
+    sheet = workbook.active
+    #set the columns
+    sheet.columns = [get_column_letter(i) for i in range(1, len(test_cases[0]) + 1)]
+    for i, tc in enumerate(test_cases):
+        #set the id
+        sheet.cell(row=i + 1, column=1, value=tc.get("id"))
+        #set the category
+        sheet.cell(row=i + 1, column=2, value=tc.get("category"))
+        #set the title
+        sheet.cell(row=i + 1, column=3, value=tc.get("title"))
+    #save the workbook
+    workbook.save(excel_path)
+    #return the excel path
+    return excel_path

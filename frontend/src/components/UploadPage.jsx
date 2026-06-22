@@ -30,31 +30,18 @@ export default function UploadPage({ onGenerated, onError, onLoading, loading })
     e.preventDefault();
     onError(null);
     onLoading(true);
-
+//handle the submission of the form
     try {
       let response;
-
+      //if the mode is file, then upload the file
       if (mode === "file") {
-        if (!file) {
-          onError("Please select a PDF or text file.");
-          onLoading(false);
-          return;
-        }
-        const formData = new FormData();
-        formData.append("file", file);
-        formData.append("feature_name", featureName);
-        formData.append("categories", selectedCategories.join(","));
-
-        response = await fetch(`${API_BASE}/upload`, {
-          method: "POST",
-          body: formData,
-        });
-      } else {
+        //if the file is not selected, then show an error
         if (!requirementText.trim()) {
           onError("Please enter requirement text.");
           onLoading(false);
           return;
         }
+        //upload the file
         response = await fetch(`${API_BASE}/generate`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -65,24 +52,39 @@ export default function UploadPage({ onGenerated, onError, onLoading, loading })
           }),
         });
       }
-
+      //if the response is not ok, then show an error
       if (!response.ok) {
         const err = await response.json().catch(() => ({}));
         throw new Error(err.detail || `Request failed (${response.status})`);
       }
-
+      //get the data from the response  
       const data = await response.json();
+      //on the data is generated, then call the onGenerated function
       onGenerated(data);
     } catch (err) {
+      //if the error is not null, then show an error
+      //call the onError function
+      //pass the error message to the onError function
+      //if the error message is not null, then show the error message
+      //if the error message is null, then show the default error message
       onError(err.message || "Generation failed.");
+      //finally, set the loading to false
+      //call the onLoading function
+      onLoading(false);
     } finally {
+      //set the loading to false
+      //call the onLoading function
       onLoading(false);
     }
   };
-
-  return (
+  //return the upload page  //if the mode is file, then show the file mode
+  //if the mode is text, then show the text mode
+  //if the mode is file, then show the file mode
+  //if the mode is text, then show the text mode                                                                     
+  return (  
     <section className="upload-page">
       <div className="mode-tabs">
+        //if the mode is text, then show the text mode
         <button
           type="button"
           className={mode === "text" ? "active" : ""}
@@ -98,9 +100,9 @@ export default function UploadPage({ onGenerated, onError, onLoading, loading })
           Upload PDF / Text
         </button>
       </div>
-
       <form onSubmit={handleSubmit} className="upload-form">
         <div className="form-row">
+          //create a label for the feature name
           <label htmlFor="feature">Feature name</label>
           <input
             id="feature"
